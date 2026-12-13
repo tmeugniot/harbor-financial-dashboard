@@ -18,7 +18,7 @@ function render(){
 let d=demo?db.sample:db.mine,v=d.v,x=v.map(n=>n??0),[inc,e,f,c,h,l,a,b,k,o,cost,ss,pen,y,add,ret,dur,loss,bill,med,old,now]=x,port=a+b+k+o,net=c+h+port-l,flow=inc-e-f,gap=Math.max(0,cost-ss-pen),r=ret/100,ready=(...ids)=>ids.every(i=>v[i]!=null),cash=ready(0,1,2),wealth=ready(3,4,5,6,7,8,9),invest=ready(6,7,8,9),income=ready(10,11,12),ok=invest&&income&&ready(13,14,15,16),start=project(port,y,r,-add).at(-1),path=project(start,dur,r,12*gap),reserve=ready(1,3)&&e?c/e:null
 $('mode').textContent=demo?'Sample household':'My household';$('switcher').textContent=demo?'Use my numbers':'View sample'
 document.querySelector('nav').innerHTML=tabs.map((t,i)=>'<button class="'+(page===i?'active':'')+'" onclick="go('+i+')">'+t+'</button>').join('')
-const fields=(ids,desc)=>'<section><p>'+desc+' • Enter 0 where none applies.</p><div class=fields>'+ids.map(i=>'<label>'+names[i]+'<input type=number step="'+([13,16].includes(i)?1:'any')+'" min="'+(i===15?-99:i===16?1:0)+'" max="'+([13,16,17,15].includes(i)?100:1e12)+'" value="'+(v[i]??'')+'" onchange="edit(this,'+i+')"></label>').join('')+'</div></section>'
+const fields=(ids,desc)=>'<section><p>'+desc+' • Enter 0 where none applies.</p><div class=fields>'+ids.map(i=>'<label>'+names[i]+'<input type=number step="'+([13,16].includes(i)?1:'any')+'" min="'+(i===15?-99:i===16?1:0)+'" max="'+([13,16,17,15].includes(i)?100:1e12)+'" value="'+(v[i]??'')+'" '+(page===2?'oninput="editMix(this,'+i+')" onchange="this.reportValidity()"':'onchange="edit(this,'+i+')"')+'></label>').join('')+'</div></section>'
 let cards='<div class=grid>'+card('Net worth',money(wealth?net:null),'Assets less debt')+card('Monthly cash flow',money(cash?flow:null),'After spending')+card('Cash reserve',reserve==null?'—':reserve.toFixed(1)+' mo','Essential expenses')+card('Retirement gap',money(income?gap:null),'Per month')+'</div>'
 let chart='<section class=dark><small>RETIREMENT  /  TODAY’S DOLLARS</small><h2>Projected portfolio balance</h2>'
 if(ok){let max=Math.max(1,...path);chart+='<div class=row>'+money(start)+' at retirement <span>'+money(path.at(-1))+' after '+dur+' years</span></div><svg viewBox="0 0 500 155" role="img" aria-label="Projected portfolio from retirement to year '+dur+'">'+[10,55,100,145].map(z=>'<path d="M0 '+z+'H500" stroke="#355565"/>').join('')+'<polyline fill="none" stroke="#77e3c3" stroke-width="4" points="'+path.map((n,i)=>500*i/dur+','+(145-135*n/max)).join(' ')+'"/></svg><small>'+pct(ret)+' real return · '+money(gap*12)+' annual draw'+(path.includes(0)?' · Zero balance in year '+path.indexOf(0):'')+'</small>'}else chart+='Complete Investments and Retirement to see your projection.'
@@ -26,7 +26,7 @@ chart+='</section>'
 let html='<h1>'+['Your financial outlook','Household finances','Investment mix','Retirement outlook','What if things change?','Economic indicators','Monthly review','Benefits','Report','Reference Guide'][page]+'</h1>'
 if(!page)html+=cards+assessment()+'<div class=pair>'+chart+'<section><h2>Monthly spending</h2>'+(cash?line('Take-home pay',money(inc))+line('Essentials',money(e))+line('Discretionary',money(f))+bar(inc?(e+f)/inc*100:100,flow<0?'#cc7149':undefined)+money(flow)+' remaining':'Enter income and spending.')+'<p>'+btn('Edit household',1)+'</p></section></div><section><div class=row><h2>Economic snapshot</h2>'+btn('Sources & updates',5)+'</div>'+econ(d,true)+'</section>'
 if(page===1)html+=cards+fields([0,1,2,3,4,5],'First three amounts are monthly USD. Include debt payments in essentials. Exclude investments and emergency cash from other assets. Use full asset values before debt')+fields([20,21],'Optional annual cost of identical goods and services. Personal inflation relative to last year is '+(old&&ready(21)?pct(100*(now/old-1)):'—'))+btn('Investments',2)
-if(page===2)html+='<div class=pair><section><h2>'+money(invest?port:null)+' invested</h2>'+[6,7,8,9].map((i,j)=>names[i]+' · '+pct(invest&&port?x[i]/port*100:null)+bar(invest&&port?x[i]/port*100:0,['#11887b','#366585','#db9b50','#9175a2'][j])).join('')+'</section>'+fields([6,7,8,9],'Current market values across all accounts in USD. Exclude emergency reserves')+'</div>'+btn('Retirement',3)
+if(page===2)html+='<div class=pair><section id="mix">'+mixMarkup(v.slice(6,10))+'</section>'+fields([6,7,8,9],'Current market values across all accounts in USD. Exclude emergency reserves')+'</div>'+btn('Retirement',3)
 if(page===3)html+=btn('Compare benefits',7)+'<div class=pair>'+chart+'<section><h2>Income coverage</h2>'+line('Monthly reliable income',money(income?ss+pen:null))+line('Annual gap',money(income?12*gap:null))+line('Initial draw / portfolio',pct(ok&&start?1200*gap/start:null))+'</section></div>'+fields([10,11,12,13,14,15,16],'Use monthly gross household benefits and spending including healthcare and taxes. Use today’s dollars throughout')+'<p>Assumes constant inflation-adjusted returns after fees, year-end contributions until retirement, then year-end withdrawals. Benefits begin at retirement and keep pace with prices. Surplus income is excluded. No tax calculation or market variability. A scenario, not a forecast.</p>'
 if(page===4)html+=fields([17,18,19],'Independent shocks in today’s dollars')+'<section>'+line('Portfolio after immediate stock decline',money(invest&&ready(17)?port-a*loss/100:null))+line('Cash after unexpected expense',money(ready(3,18)?c-bill:null))+line('Monthly retirement gap with higher medical costs',money(income&&ready(19)?gapAdjusted(cost,ss,pen,med):null))+line('Six months without household pay, essentials only • cash left',money(reserve!=null?c-6*e:null))+'<p>Negative cash means a shortfall. Identify spending you could pause and other available income. Dashes indicate missing inputs.</p></section>'
 if(page===5)html+=feeds()+'<section><p>Manual reference figures • Open each source to verify the value and update its period. Forecast dates refer to publication month. All rates in percent.</p>'+econ(d,false)+'</section>'
@@ -38,6 +38,24 @@ if(page===9)guide();else{$('body').innerHTML=html;annotate()}save()}
 function current(){return demo?db.sample:db.mine}
 function clearData(){if(confirm('Erase this profile and its history?')){if(demo)db.sample={v:[9000,4500,1800,36000,640000,165000,520000,260000,40000,0,6800,3600,900,3,18000,2,30,30,15000,400,60000,62400]};else db.mine={v:Array(22).fill(null)};go(0)}}
 function gapAdjusted(c,s,p,m){return Math.max(0,c+m-s-p)}
+function mixMarkup(values){
+ const total=values.reduce((a,b)=>a+(b??0),0), count=values.filter(n=>n!=null).length
+ const colors=['#11887b','#366585','#db9b50','#9175a2']
+ return '<h2>'+money(count?total:null)+(count===4?' invested':' entered')+'</h2>'+
+ values.map((n,j)=>{
+ const share=n==null?null:total?n/total*100:0
+ return names[6+j]+' · '+pct(share)+bar(share??0,colors[j])
+ }).join('')+'<small role="status" id="mixNote">'+(count===4?'':'Based on '+count+' of 4 amounts. Enter 0 for categories you don’t own.')+'</small>'
+}
+function editMix(el,i){
+ if(!el.validity.valid){$('mixNote').textContent='Check this amount. The chart shows the last valid entries.';return}
+ const v=current().v
+ v[i]=el.value===''?null:el.valueAsNumber
+ const panel=$('mix')
+ panel.innerHTML=mixMarkup(v.slice(6,10))
+ annotate(panel)
+ save()
+}
 function edit(el,i){if(!el.checkValidity()){el.reportValidity();return}current().v[i]=el.value===''?null:+el.value;save();later()}
 function later(){setTimeout(()=>{if(page!==9&&document.activeElement.tagName!=='INPUT')render()},180)}
 const flag=(i,t)=>'<span class="flag '+['g','y','o','r','u'][i]+'">'+t+'</span>',status=i=>flag(i,['Healthy','Watch','Elevated','High risk','Incomplete'][i])
@@ -111,8 +129,8 @@ let fav=new Set(),favKey=key+'-stars',query='',category='',stars=false
 try{fav=new Set(JSON.parse(localStorage.getItem(favKey)||'[]'))}catch{}
 const findTerm=t=>catalog.find(x=>x.t.toLowerCase()===t.toLowerCase())||catalog.find(x=>x.t.toLowerCase().startsWith(t.toLowerCase()))
 const defs={'IMF':'International Monetary','World Bank':'World Bank','Unemployment':'Unemployment rate','Inflation-adjusted':'Annual real return','US inflation YoY':'Consumer Price','CPI':'Consumer Price','US unemployment':'Unemployment','Fed upper bound':'Federal funds','World growth':'Gross domestic','GDP':'Gross domestic','BLS':'Nonfarm','Cash reserve':'Emergency fund','Annual draw':'Portfolio withdrawal','Portfolio cash':'Liquidity','Part B':'Medicare Part B','Interest':'Yield','Real return':'Annual real','Reliable income':'Retirement income gap','Investment mix':'Diversification','Income coverage':'Retirement income gap','Portfolio balance':'Portfolio balance','Healthcare budget':'Medicare Part B','Claiming age':'Full retirement','Annual contributions':'401(k)','Stock loss':'Investment drawdown','Total debt':'Debt-to-income','Personal inflation':'Personal inflation rate','Take-home':'Monthly cash flow','Inflation':'Inflation','Stocks':'Stocks','Bonds':'Bonds','Pension':'Pension','Social Security':'Social Security','Essential costs':'Essential costs','Discretionary':'Discretionary','Emergency cash':'Emergency cash','Net worth':'Net worth','Monthly cash flow':'Monthly cash flow','Retirement gap':'Retirement gap','Medicare':'Medicare Part A','Withdrawal':'Withdrawal rate','Market':'Stocks','Retirement costs':'Retirement gap','Stock decline':'Drawdown','Cash flow':'Monthly cash flow'}
-function annotate(){
-let walk=document.createTreeWalker($('body'),NodeFilter.SHOW_TEXT),nodes=[],n
+function annotate(root=$('body')){
+let walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[],n
 while(n=walk.nextNode())if(!n.parentElement.closest('a,button,svg,option,details')&&n.length<320)nodes.push(n)
 for(let node of nodes){
 let re=new RegExp('\\b('+Object.keys(defs).filter(k=>!['Market','BLS','Interest'].includes(k)).sort((a,b)=>b.length-a.length).join('|')+')\\b','gi'),frag=document.createDocumentFragment(),at=0
