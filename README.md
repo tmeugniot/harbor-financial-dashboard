@@ -1,6 +1,10 @@
-# Harbor 2.0
+# Harbor 3.0
 
 Personal financial stability and economic intelligence dashboard. Open [Harbor](https://tmeugniot.github.io/harbor-financial-dashboard/) after Pages is enabled.
+
+## Reference Guide
+
+[Open the searchable guide](https://tmeugniot.github.io/harbor-financial-dashboard/#reference). Search terms, open ⓘ definitions, and use Print matches for the entire guide or a filtered selection. Favorites are browser-local and stored separately from financial backups.
 
 ## Getting started
 
